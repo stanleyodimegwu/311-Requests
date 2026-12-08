@@ -60,7 +60,7 @@ Open data export (CSV)  ->  raw  ->  clean  ->  analytics  ->  charts
                                        per case
 ```
 
-Schemas: `raw` (the export as delivered, never edited), `clean` (service requests, typed, one row per case, plus an interaction table), `analytics` (monthly, yearly, seasonality, and repeat-report tables), and `ref` (hand-maintained lookups such as the request type map and a calendar). Every script after `raw` is rebuilt from its source and can be run again.
+Schemas: `raw` (the export as delivered, never edited), `clean` (service requests, typed, one row per case, plus an interaction table), `analytics` (monthly, yearly, seasonality, and repeat-report tables), and `ref` (hand-maintained lookups such as the request type map and a calendar). Every script after `raw` is rebuilt from its source and can be run again, and a rerun test confirms that building twice gives identical results.
 
 ## How to run
 
@@ -70,8 +70,8 @@ Requires PostgreSQL, Python 3.9+, and the bulk CSV export from the dataset page 
 2. Create the schemas and the raw table: `psql DBNAME -f sql/00_create_schemas.sql`, then `sql/01_create_raw_requests.sql`.
 3. Load the export from a psql session using `scripts/load_raw.psql`. Edit the file path in it first. The load takes several minutes.
 4. Check the load with `sql/02_validate_raw.sql`.
-5. Build the layers in order: `sql/03_build_clean_case_interactions.sql`, `04_build_clean_service_requests.sql`, `06_create_ref_request_type_map.sql`, `07_build_calendar_and_monthly.sql`, `08_build_yearly_by_department.sql`, `09_build_type_seasonality.sql`, `10_build_repeat_reports.sql`. Check the clean layer with `sql/05_validate_clean.sql`.
-6. Create a virtual environment, run `pip install -r requirements.txt`, and run the chart scripts in `scripts/` (for example `python scripts/chart_seasonality.py`). Charts are saved in `charts/`.
+5. Create a virtual environment, run `pip install -r requirements.txt`, and run `python scripts/run_pipeline.py`. It checks the raw data, builds the clean, ref, and analytics layers from the numbered scripts in `sql/`, runs 15 checks in total, and stops at the first failure. A full build took about 4 minutes on my laptop for the November 2026 snapshot. `--checks-only` runs the checks without rebuilding. `--rerun-test` builds twice and compares row counts and checksums for every derived table (about 10 minutes). Each step is logged in the `public.load_log` table.
+6. Run the chart scripts in `scripts/` (for example `python scripts/chart_seasonality.py`). Charts are saved in `charts/`.
 
 ## Repository layout
 
@@ -93,4 +93,4 @@ charts/       the charts above
 
 ## What is next
 
-A `run_pipeline.py` that runs the scripts in order and stops on a failed check, a rerun test showing identical counts on a second run, a refresh script for new data, a Power BI dashboard built from exported summary tables, and a stretch analysis of requests by neighbourhood.
+A refresh script for new data (the API and the bulk export format values differently, so this needs care), a Power BI dashboard built from exported summary tables, and a stretch analysis of requests by neighbourhood.

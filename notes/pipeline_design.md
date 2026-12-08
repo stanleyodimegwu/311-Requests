@@ -84,7 +84,7 @@ Small lookup tables (neighbourhood mapping, channel grouping, dates) live in a `
 - **Raw unique key (Confirmed):** (`case_id`, `interaction_id`). Zero duplicate pairs and zero NULLs in either column across 18,612,902 rows (Check 25), enforced by the unique index `requests_case_interaction`. Never count or join on `interaction_id` alone, because it is not unique per case.
 - **Clean unique key (Confirmed):** `case_id` in `clean.service_requests`, with a primary key. Type, dates, and status never differ between rows of a case (Check 30), so they come from raw. Location differs in 63% of multi-row cases, so the case takes its first interaction's location (lowest `interaction_id`), and every interaction keeps its own location in `clean.case_interactions`.
 - **Loading pattern (Proposed):** load into a staging table, then upsert into raw (`INSERT ... ON CONFLICT (case_id, interaction_id)`). Rebuild clean from raw inside a transaction.
-- **Proof that a rerun changes nothing (Proposed):** run the pipeline twice with no new data, and compare row counts and a checksum of each table (for example an md5 of the sorted keys) before and after. Record both in a `load_log` table (one row per run with counts and timing).
+- **Proof that a rerun changes nothing (Confirmed):** `scripts/run_pipeline.py --rerun-test` builds the derived layers twice and compares a row count and an order-independent checksum (a sum of per-row md5 values) for each of the ten derived tables. On the 2026-11-25 snapshot all ten were identical across two builds, and the raw row count was unchanged. Every step and check is recorded in `public.load_log` (step, status, seconds).
 
 ## 7. Data decisions
 
@@ -127,7 +127,7 @@ Rows are **Confirmed** when built and verified, and **Proposed** otherwise.
 | `ref.channel_group` | A raw channel name and its group | Optional channel analysis | Planned |
 | `analytics.requests_by_area` | A year and neighbourhood (and ward) with a case count | S1 | Planned (stretch) |
 | `analytics.resolution_by_area_type` | A ward or neighbourhood, type, and year with median days to close | S2 | Planned (stretch) |
-| `load_log` | One pipeline run with counts and timing | Rerun safety | Planned |
+| `public.load_log` | One pipeline step or check with its status and seconds | Rerun safety | Built |
 
 Optional later, for stretch question S1: a `ref.population` table (census data) to compare areas per capita.
 
@@ -175,8 +175,8 @@ Optional later, for stretch question S1: a `ref.population` table (census data) 
 - [ ] Charts and plain-English findings for the three core questions
 - [ ] Update `ref.request_type_map` only for tested renames
 - [ ] Stretch: neighbourhood mapping, location frequency, time to close
-- [ ] `run_pipeline.py` to run the SQL scripts in order and stop on a failed validation
-- [ ] Rerun test (counts and checksums identical across two runs) and `load_log`
+- [x] `scripts/run_pipeline.py` checks raw before building, runs the SQL scripts in order, runs 12 checks on the results, and stops on a failure (about 4 minutes for a full build on the 2026-11-25 snapshot)
+- [x] Rerun test: two builds gave identical row counts and checksums for all ten derived tables (about 10 minutes), and each step and check is logged in `public.load_log`
 - [ ] Refresh script (after comparing an API CSV with the export)
 - [ ] README
 - [ ] Dashboard in Power BI Desktop (planned, after the pipeline runner; Windows VM via Parallels, data from CSV exports of the analytics tables)
