@@ -1,0 +1,3 @@
+-- Run inside psql (not pgAdmin), as a single line. Update the file name for each snapshot.
+-- Empty the table first if you are reloading a full snapshot: TRUNCATE raw.requests;
+\copy raw.requests (case_id, interaction_id, channel_type, subject, reason, type, open_date, closed_date, case_status, neighbourhood, ward, geometry) FROM 'data/311_Requests_20261125.csv' WITH (FORMAT csv, HEADER true)
