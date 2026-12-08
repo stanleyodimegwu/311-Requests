@@ -64,7 +64,7 @@ Schemas: `raw` (the export as delivered, never edited), `clean` (service request
 
 ## How to run
 
-Requires PostgreSQL, Python 3.9+, and the bulk CSV export from the dataset page (not included in this repo). Run from the project root.
+Requires PostgreSQL, Python 3.9+, and the bulk CSV export from the dataset page (not included in this repo). Run from the project root. Developed and run on macOS with PostgreSQL 18 and Python 3.9; I have not run it on other setups.
 
 1. Create a database and copy `.env.example` to `.env`, then fill in your connection settings (and password, if your server needs one). `.env` is never committed.
 2. Create the schemas and the raw table: `psql DBNAME -f sql/00_create_schemas.sql`, then `sql/01_create_raw_requests.sql`.
